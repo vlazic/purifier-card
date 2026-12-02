@@ -93,12 +93,12 @@ export class PurifierCard extends LitElement {
     const entityIds = [
       this.config.aqi?.entity_id,
       ...(this.config.stats || []).map((stat) => stat.entity_id),
+      ...(this.config.shortcuts || []).map((s) => s.number?.entity_id),
     ];
 
     return entityIds.some(
       (entityId) =>
-        entityId &&
-        oldHass.states[entityId] !== this.hass.states[entityId],
+        entityId && oldHass.states[entityId] !== this.hass.states[entityId],
     );
   }
 
@@ -136,10 +136,8 @@ export class PurifierCard extends LitElement {
     const call = this.hass.callService(
       domain,
       name,
-      {
-        entity_id: this.config.entity,
-        ...options,
-      },
+      // The card's entity is the default target, not an extra key next to a real one.
+      target ? { ...options } : { entity_id: this.config.entity, ...options },
       target,
     );
 
@@ -401,45 +399,55 @@ export class PurifierCard extends LitElement {
         percentage,
         number,
       }) => {
+        const hasNumber =
+          number?.entity_id !== undefined && number.value !== undefined;
+
         const execute = async () => {
-          if (service) {
-            this.callService(service, service_data, target);
-          }
+          try {
+            if (service) {
+              await this.callService(service, service_data, target);
+            }
 
-          if (preset_mode) {
-            await this.callService('fan.set_preset_mode', { preset_mode });
-          }
+            if (preset_mode) {
+              await this.callService('fan.set_preset_mode', { preset_mode });
+            }
 
-          if (percentage) {
-            await this.callService('fan.set_percentage', { percentage });
-          }
+            if (percentage !== undefined) {
+              await this.callService('fan.set_percentage', { percentage });
+            }
 
-          // A level that lives in its own number entity (e.g. a Xiaomi purifier's
-          // favorite level): set after the preset, which it belongs to.
-          if (number?.entity_id && number.value !== undefined) {
-            await this.hass.callService(
-              'number',
-              'set_value',
-              { value: number.value },
-              { entity_id: number.entity_id },
-            );
+            // A level that lives in its own number entity (e.g. a Xiaomi purifier's
+            // favorite level): set after the preset, which it belongs to.
+            if (hasNumber) {
+              await this.hass.callService(
+                'number',
+                'set_value',
+                { value: number.value },
+                { entity_id: number.entity_id },
+              );
+            }
+          } catch (error: unknown) {
+            // The entity will not change, so the spinner would never stop.
+            this.requestInProgress = false;
+            console.error('purifier-card: shortcut failed', error);
           }
         };
 
         // Active only when every condition the shortcut sets holds, so several
         // shortcuts sharing one preset (each with its own level) are told apart.
-        const numberState = number?.entity_id
+        const numberState = hasNumber
           ? this.hass.states[number.entity_id]?.state
           : undefined;
         const conditions = [
           preset_mode === undefined || preset_mode === attributes.preset_mode,
           percentage === undefined || percentage === attributes.percentage,
-          number?.entity_id === undefined ||
-            Number(numberState) === Number(number.value),
+          !hasNumber || Number(numberState) === Number(number.value),
         ];
         const isActive =
           service ||
-          ((preset_mode !== undefined || percentage !== undefined) &&
+          ((preset_mode !== undefined ||
+            percentage !== undefined ||
+            hasNumber) &&
             conditions.every(Boolean));
 
         const className = isActive ? 'active' : '';
