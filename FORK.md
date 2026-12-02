@@ -9,6 +9,7 @@ upstream has not released a fix (issue #717). This branch, `vlazic`, is:
   as the target;
 - a shortcut option `number: { entity_id, value }`, set after the shortcut's preset, for a
   level kept in its own number entity (a Xiaomi purifier's favorite level under xiaomi_miot);
+- the AQI is shown as a whole number, as the three-digit display expects (xiaomi_miot reports 25.0);
 - a shortcut is active only when every condition it sets holds, so several shortcuts with one
   preset and different levels are told apart.
 

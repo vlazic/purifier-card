@@ -250,6 +250,11 @@ export class PurifierCard extends LitElement {
 
     let prefix: Template = nothing;
     const numericValue = Number(value);
+    // The display is three whole digits (025): a sensor reporting 25.0 overflowed it.
+    const shown =
+      value !== '' && Number.isFinite(numericValue)
+        ? String(Math.round(numericValue))
+        : value;
 
     if (numericValue < 10) {
       prefix = html`<span class="number-off">00</span>`;
@@ -259,7 +264,7 @@ export class PurifierCard extends LitElement {
 
     return html`
       <div class="current-aqi">
-        ${prefix}<span class="number-on">${value}</span>
+        ${prefix}<span class="number-on">${shown}</span>
         <sup>${unit}</sup>
       </div>
     `;
