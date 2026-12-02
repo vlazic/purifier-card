@@ -133,7 +133,7 @@ export class PurifierCard extends LitElement {
     request = true,
   ) {
     const [domain, name] = service.split('.');
-    this.hass.callService(
+    const call = this.hass.callService(
       domain,
       name,
       {
@@ -147,6 +147,8 @@ export class PurifierCard extends LitElement {
       this.requestInProgress = true;
       this.requestUpdate();
     }
+
+    return call;
   }
 
   private handlePresetMode(
@@ -397,25 +399,48 @@ export class PurifierCard extends LitElement {
         target,
         preset_mode,
         percentage,
+        number,
       }) => {
-        const execute = () => {
+        const execute = async () => {
           if (service) {
-            this.callService(service, target, service_data);
+            this.callService(service, service_data, target);
           }
 
           if (preset_mode) {
-            this.callService('fan.set_preset_mode', { preset_mode });
+            await this.callService('fan.set_preset_mode', { preset_mode });
           }
 
           if (percentage) {
-            this.callService('fan.set_percentage', { percentage });
+            await this.callService('fan.set_percentage', { percentage });
+          }
+
+          // A level that lives in its own number entity (e.g. a Xiaomi purifier's
+          // favorite level): set after the preset, which it belongs to.
+          if (number?.entity_id && number.value !== undefined) {
+            await this.hass.callService(
+              'number',
+              'set_value',
+              { value: number.value },
+              { entity_id: number.entity_id },
+            );
           }
         };
 
+        // Active only when every condition the shortcut sets holds, so several
+        // shortcuts sharing one preset (each with its own level) are told apart.
+        const numberState = number?.entity_id
+          ? this.hass.states[number.entity_id]?.state
+          : undefined;
+        const conditions = [
+          preset_mode === undefined || preset_mode === attributes.preset_mode,
+          percentage === undefined || percentage === attributes.percentage,
+          number?.entity_id === undefined ||
+            Number(numberState) === Number(number.value),
+        ];
         const isActive =
           service ||
-          percentage === attributes.percentage ||
-          preset_mode === attributes.preset_mode;
+          ((preset_mode !== undefined || percentage !== undefined) &&
+            conditions.every(Boolean));
 
         const className = isActive ? 'active' : '';
 

@@ -1,6 +1,6 @@
 {
   "name": "purifier-card",
-  "version": "0.0.0-unreleased",
+  "version": "2.8.1-vlazic.1",
   "description": "Air Purifier card for Home Assistant Lovelace UI",
   "main": "dist/purifier-card.js",
   "scripts": {

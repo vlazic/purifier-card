@@ -48,6 +48,7 @@ export interface PurifierCardShortcut {
   target?: HassServiceTarget;
   percentage?: number;
   preset_mode?: string;
+  number?: { entity_id: string; value: number };
 }
 
 export interface PurifierCardConfig {
