@@ -11,7 +11,9 @@ upstream has not released a fix (issue #717). This branch, `vlazic`, is:
   level kept in its own number entity (a Xiaomi purifier's favorite level under xiaomi_miot);
 - the AQI is shown as a whole number, as the three-digit display expects (xiaomi_miot reports 25.0);
 - a shortcut is active only when every condition it sets holds, so several shortcuts with one
-  preset and different levels are told apart.
+  preset and different levels are told apart;
+- the card no longer registers a placeholder `ha-icon-button`. Loaded before Home Assistant's own
+  code, the placeholder took the name, Home Assistant's `define` threw, and every page stayed blank.
 
 ```yaml
 shortcuts:

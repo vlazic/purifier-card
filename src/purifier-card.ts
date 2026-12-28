@@ -32,13 +32,6 @@ console.info(
   'color: blue; background: white; font-weight: 700;',
 );
 
-if (!customElements.get('ha-icon-button')) {
-  customElements.define(
-    'ha-icon-button',
-    class extends (customElements.get('paper-icon-button') ?? HTMLElement) {},
-  );
-}
-
 const SUPPORT_PRESET_MODE = 8;
 @customElement('purifier-card')
 export class PurifierCard extends LitElement {
